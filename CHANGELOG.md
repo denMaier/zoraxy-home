@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.6](https://github.com/denMaier/zoraxy-home/compare/v0.3.5...v0.3.6) (2026-12-09)
+
+
+### Bug Fixes
+
+* **deps:** Bump the go group with 2 updates ([#18](https://github.com/denMaier/zoraxy-home/issues/18)) ([614280f](https://github.com/denMaier/zoraxy-home/commit/614280f30ec157d34b7ee8dcde035b60774ce64f))
+
 ## [0.3.5](https://github.com/denMaier/zoraxy-home/compare/v0.3.4...v0.3.5) (2026-11-24)
 
 
