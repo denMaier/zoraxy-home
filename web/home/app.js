@@ -397,12 +397,20 @@ function showLock(info) {
   $('lock').hidden = false;
   $('lock').classList.remove('unlocking', 'pw-open');
   $('pw-form').hidden = true;
+  const known = !!info && 'oidc' in info && 'title' in info; // the server's own answer, not a guess
   if (!info) {
     api('/api/me').catch((e) => e.status === 401 && showLock(e.data));
     info = state.lock || { configured: true, oidc: true };
   }
   state.lock = info;
   const next = encodeURIComponent(location.pathname);
+  // Single sign-on: try once per tab without a page. If the provider has no session
+  // the callback comes back here, and the flag keeps it from trying again.
+  if (known && info.oidc && info.configured !== false && !sessionStorage.getItem(silentKey)) {
+    sessionStorage.setItem(silentKey, '1');
+    location.replace('/auth/login?silent=1&next=' + next);
+    return;
+  }
   const unlock = $('unlock');
   unlock.href = '/auth/login?next=' + next;
   $('pw-sso').href = unlock.href;
@@ -463,7 +471,10 @@ function setHomeData(data) {
   applyTheme(themeById(state.layout.theme) || data.theme);
 }
 
+const silentKey = 'zh-silent-signin';
+
 async function showHome(entering) {
+  sessionStorage.removeItem(silentKey);
   const data = await api('/api/home');
   setHomeData(data);
   $('lock').hidden = true;
