@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/denMaier/zoraxy-home/compare/v0.4.0...v0.5.0) (2026-12-17)
+
+
+### Features
+
+* single sign-on without a click and back-channel logout ([#26](https://github.com/denMaier/zoraxy-home/issues/26)) ([4821d58](https://github.com/denMaier/zoraxy-home/commit/4821d58b229ca5e2f86cf588d782507bddcd1e12))
+
 ## [0.4.0](https://github.com/denMaier/zoraxy-home/compare/v0.3.8...v0.4.0) (2026-12-17)
 
 
