@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/denMaier/zoraxy-home/compare/v0.3.8...v0.4.0) (2026-12-17)
+
+
+### Features
+
+* option to open apps in a new tab ([#20](https://github.com/denMaier/zoraxy-home/issues/20)) ([9876660](https://github.com/denMaier/zoraxy-home/commit/98766602659804685bae08c5dae78aad6a4e0c02))
+
 ## [0.3.8](https://github.com/denMaier/zoraxy-home/compare/v0.3.7...v0.3.8) (2026-12-16)
 
 
