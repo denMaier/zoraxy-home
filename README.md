@@ -46,7 +46,7 @@ If Zoraxy runs in Docker, put the plugin folder into the mounted `plugins` direc
 1. **Add a proxy rule for the homepage** in Zoraxy, e.g. `home.example.com` → `127.0.0.1:8099`. The homepage listens there by default.
 2. **Open the plugin page** in Zoraxy (*Plugins → Home*) and set **Homepage URL** to `https://home.example.com`.
 3. **Choose how people sign in.** You can turn on both.
-   - **OIDC.** In your provider, register a client with the callback URL `https://home.example.com/auth/callback`. Set its logout redirect to `https://home.example.com/`. Then fill in **Issuer**, **Client ID** and **Client secret**. Use **Test discovery** to check the provider is reachable, then **Save**. The Zoraxy host must reach the issuer over HTTPS.
+   - **OIDC.** In your provider, register a client with the callback URL `https://home.example.com/auth/callback`. Set its logout redirect to `https://home.example.com/`. If the provider supports back-channel logout, set the client's back-channel logout URL to `https://home.example.com/auth/backchannel-logout`, so signing out elsewhere also signs you out here. While the provider session lasts, the lock screen signs you in without a click (`prompt=none`); when the provider has no session, the lock screen stays. Then fill in **Issuer**, **Client ID** and **Client secret**. Use **Test discovery** to check the provider is reachable, then **Save**. The Zoraxy host must reach the issuer over HTTPS.
    - **Username and password.** Turn on **Password sign-in** and **Save**, then add accounts under **Accounts**.
 4. **Set the admin group** (default `home_admins`):
    - with OIDC, create the group in your provider and add yourself;

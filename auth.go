@@ -32,6 +32,9 @@ type Authenticator struct {
 	mu        sync.Mutex
 	provider  *oidc.Provider
 	forIssuer string
+
+	endedOnce sync.Once
+	ended     *endedSessions // provider sessions ended by back-channel logout
 }
 
 func NewAuthenticator(cfg *Config) *Authenticator {
@@ -117,6 +120,8 @@ type sessionData struct {
 	Sub     string `json:"sub"`
 	Expires int64  `json:"exp"`
 	IDToken string `json:"idt,omitempty"` // kept for RP-initiated logout
+	SID     string `json:"sid,omitempty"` // the provider session, ended by back-channel logout
+	Issued  int64  `json:"iat,omitempty"` // Unix milliseconds
 }
 
 type flowData struct {
@@ -124,6 +129,7 @@ type flowData struct {
 	Nonce    string `json:"nonce"`
 	Verifier string `json:"verifier"`
 	Next     string `json:"next"`
+	Silent   bool   `json:"silent,omitempty"` // prompt=none: a refusal returns to the lock screen
 	Expires  int64  `json:"exp"`
 }
 
@@ -160,6 +166,9 @@ func (a *Authenticator) Session(r *http.Request) (sessionData, bool) {
 	if time.Now().Unix() > sess.Expires {
 		return sessionData{}, false
 	}
+	if a.endedSessions().ended(sess.SID, sess.Sub, sess.Issued) {
+		return sessionData{}, false
+	}
 	return sess, true
 }
 
@@ -187,6 +196,7 @@ func (a *Authenticator) HandleLogin(w http.ResponseWriter, r *http.Request) {
 		Nonce:    randomHex(16),
 		Verifier: oauth2.GenerateVerifier(),
 		Next:     safeNext(r.URL.Query().Get("next")),
+		Silent:   r.URL.Query().Get("silent") == "1",
 		Expires:  time.Now().Add(flowTTL).Unix(),
 	}
 	token, err := sign(s.SessionSecret, flow)
@@ -195,7 +205,12 @@ func (a *Authenticator) HandleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	setCookie(w, s, flowCookie, token, flowTTL)
-	target := a.oauthConfig(p, s).AuthCodeURL(flow.State, oidc.Nonce(flow.Nonce), oauth2.S256ChallengeOption(flow.Verifier))
+	opts := []oauth2.AuthCodeOption{oidc.Nonce(flow.Nonce), oauth2.S256ChallengeOption(flow.Verifier)}
+	if flow.Silent {
+		// Signs in without a page when the provider session is still there, like other apps of the same provider
+		opts = append(opts, oauth2.SetAuthURLParam("prompt", "none"))
+	}
+	target := a.oauthConfig(p, s).AuthCodeURL(flow.State, opts...)
 	http.Redirect(w, r, target, http.StatusFound)
 }
 
@@ -219,6 +234,12 @@ func (a *Authenticator) HandleCallback(w http.ResponseWriter, r *http.Request, o
 		return
 	}
 	if e := r.URL.Query().Get("error"); e != "" {
+		if flow.Silent && r.URL.Query().Get("state") == flow.State {
+			// No provider session, or the provider wants to ask: show the lock screen
+			clearCookie(w, s, flowCookie)
+			http.Redirect(w, r, safeNext(flow.Next), http.StatusFound)
+			return
+		}
 		fail(http.StatusUnauthorized, "The identity provider refused the sign-in: "+e)
 		return
 	}
@@ -287,7 +308,8 @@ func (a *Authenticator) HandleCallback(w http.ResponseWriter, r *http.Request, o
 		return
 	}
 
-	sess, err := sign(s.SessionSecret, sessionData{Sub: user.Sub, Expires: time.Now().Add(sessionTTL).Unix(), IDToken: rawID})
+	now := time.Now()
+	sess, err := sign(s.SessionSecret, sessionData{Sub: user.Sub, Expires: now.Add(sessionTTL).Unix(), IDToken: rawID, SID: claimString(claims, "sid"), Issued: now.UnixMilli()})
 	if err != nil {
 		fail(http.StatusInternalServerError, err.Error())
 		return

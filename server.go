@@ -391,6 +391,7 @@ func (a *App) RegisterHomepage(mux *http.ServeMux) {
 		a.auth.HandleCallback(w, r, a.onLogin)
 	})
 	mux.HandleFunc("GET /auth/logout", a.auth.HandleLogout)
+	mux.HandleFunc("POST /auth/backchannel-logout", a.auth.HandleBackchannelLogout)
 	mux.HandleFunc("POST /auth/password", a.handlePasswordLogin)
 
 	mux.HandleFunc("GET /api/me", func(w http.ResponseWriter, r *http.Request) {
