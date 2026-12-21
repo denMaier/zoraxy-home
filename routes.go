@@ -4,22 +4,14 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
-	"net"
 	"net/http"
 	"sort"
 	"strings"
 	"sync"
 	"time"
-)
 
-// Route is the subset of a Zoraxy ProxyEndpoint the homepage cares about
-type Route struct {
-	Domain   string   `json:"domain"`
-	Aliases  []string `json:"aliases"`
-	Upstream string   `json:"upstream"`
-	Tags     []string `json:"tags"`
-	Disabled bool     `json:"disabled"`
-}
+	homecore "github.com/denMaier/home-core"
+)
 
 // zoraxyEndpoint mirrors the fields read from /plugin/api/proxy/list?type=host
 type zoraxyEndpoint struct {
@@ -38,7 +30,7 @@ type RouteSource struct {
 	client     *http.Client
 
 	mu       sync.RWMutex
-	routes   []Route
+	routes   []homecore.Route
 	lastSync time.Time
 	lastErr  error
 }
@@ -74,7 +66,7 @@ func (s *RouteSource) Sync() error {
 	return nil
 }
 
-func (s *RouteSource) fetch() ([]Route, error) {
+func (s *RouteSource) fetch() ([]homecore.Route, error) {
 	url := fmt.Sprintf("http://127.0.0.1:%d/plugin/api/proxy/list?type=host", s.zoraxyPort)
 	req, err := http.NewRequest(http.MethodGet, url, nil)
 	if err != nil {
@@ -94,13 +86,13 @@ func (s *RouteSource) fetch() ([]Route, error) {
 		return nil, fmt.Errorf("decoding proxy list: %w", err)
 	}
 
-	routes := make([]Route, 0, len(endpoints))
+	routes := make([]homecore.Route, 0, len(endpoints))
 	for _, ep := range endpoints {
 		domain := strings.ToLower(strings.TrimSpace(ep.RootOrMatchingDomain))
-		if !isLinkableDomain(domain) {
+		if !homecore.IsLinkableDomain(domain) {
 			continue
 		}
-		r := Route{
+		r := homecore.Route{
 			Domain:   domain,
 			Aliases:  ep.MatchingDomainAlias,
 			Tags:     ep.Tags,
@@ -115,22 +107,10 @@ func (s *RouteSource) fetch() ([]Route, error) {
 	return routes, nil
 }
 
-// isLinkableDomain filters out rules a browser cannot open directly, like wildcards
-func isLinkableDomain(d string) bool {
-	if d == "" || strings.ContainsAny(d, "*/ ") {
-		return false
-	}
-	host := d
-	if h, _, err := net.SplitHostPort(d); err == nil {
-		host = h
-	}
-	return net.ParseIP(host) == nil
-}
-
-func (s *RouteSource) Routes() []Route {
+func (s *RouteSource) Routes() []homecore.Route {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	return append([]Route(nil), s.routes...)
+	return append([]homecore.Route(nil), s.routes...)
 }
 
 func (s *RouteSource) Status() (time.Time, error) {
