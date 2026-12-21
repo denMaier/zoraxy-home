@@ -30,7 +30,7 @@ func main() {
 		URL:           "https://github.com/denMaier/zoraxy-home",
 		Type:          plugin.PluginType_Utilities,
 		VersionMajor:  0, // x-release-please-major
-		VersionMinor:  4, // x-release-please-minor
+		VersionMinor:  5, // x-release-please-minor
 		VersionPatch:  0, // x-release-please-patch
 
 		UIPath: UI_PATH,
