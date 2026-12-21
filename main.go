@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"embed"
 	"fmt"
 	"log"
 	"net/http"
@@ -11,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	homecore "github.com/denMaier/home-core"
 	plugin "zoraxyhome/mod/zoraxy_plugin"
 )
 
@@ -19,9 +19,6 @@ const (
 	UI_PATH   = "/ui"
 	DATA_DIR  = "./data"
 )
-
-//go:embed web
-var webFS embed.FS
 
 func main() {
 	runtimeCfg, err := plugin.ServeAndRecvSpec(&plugin.IntroSpect{
@@ -51,38 +48,28 @@ func main() {
 		os.Exit(1)
 	}
 
-	cfg, err := LoadConfig(DATA_DIR)
-	if err != nil {
-		log.Fatalf("[home] loading config: %v", err)
-	}
-	users, err := LoadUserStore(DATA_DIR)
-	if err != nil {
-		log.Fatalf("[home] loading users: %v", err)
-	}
-	accounts, err := LoadAccountStore(DATA_DIR)
-	if err != nil {
-		log.Fatalf("[home] loading accounts: %v", err)
-	}
-
 	routes := NewRouteSource(runtimeCfg.ZoraxyPort, runtimeCfg.APIKey)
-	go routes.Run(30 * time.Second)
-
-	app := &App{
-		cfg:       cfg,
-		users:     users,
-		accounts:  accounts,
-		routes:    routes,
-		auth:      NewAuthenticator(cfg),
-		ipLimit:   newLimiter(10, 15*time.Minute),
-		userLimit: newLimiter(5, 15*time.Minute),
+	app, err := homecore.NewApp(DATA_DIR, routes, homecore.Options{
+		ProxyName:        "Zoraxy",
+		HeaderToken:      "zoraxy-home",
+		CookiePrefix:     "zh",
+		SetupHint:        "Sign-in is not set up yet. Open Zoraxy → Plugins → Home and set up sign-in.",
+		EmbeddedAdmin:    true,
+		SupportRouteTags: true,
+		ShowListenAddr:   true,
+		ListenAddrHint:   "Point a Zoraxy HTTP proxy rule for the homepage URL at the listen address. Changing the address needs a plugin restart.",
+	})
+	if err != nil {
+		log.Fatalf("[home] %v", err)
 	}
+	go routes.Run(30 * time.Second)
 
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, syscall.SIGINT, syscall.SIGTERM)
 
 	// Plugin UI (served inside the Zoraxy admin panel)
 	uiMux := http.NewServeMux()
-	app.RegisterPluginUI(uiMux)
+	app.RegisterEmbeddedUI(uiMux, UI_PATH)
 	// Zoraxy asks plugins to stop gracefully via GET {UIPath}/term
 	uiMux.HandleFunc(UI_PATH+"/term", func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
@@ -106,8 +93,8 @@ func main() {
 	homeMux := http.NewServeMux()
 	app.RegisterHomepage(homeMux)
 	homeSrv := &http.Server{
-		Addr:              cfg.Get().ListenAddr,
-		Handler:           securityHeaders(homeMux),
+		Addr:              app.Config().Get().ListenAddr,
+		Handler:           homecore.SecurityHeaders(homeMux),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	go func() {
