@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.1](https://github.com/denMaier/zoraxy-home/compare/v0.5.0...v0.5.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **deps:** Bump github.com/denMaier/home-core ([795db65](https://github.com/denMaier/zoraxy-home/commit/795db6540d92081f44bb2dbc24aa7d10976d6861))
+* **deps:** Bump github.com/denMaier/home-core from 0.1.0 to 0.1.1 in the go group ([#29](https://github.com/denMaier/zoraxy-home/issues/29)) ([795db65](https://github.com/denMaier/zoraxy-home/commit/795db6540d92081f44bb2dbc24aa7d10976d6861))
+
 ## [0.5.0](https://github.com/denMaier/zoraxy-home/compare/v0.4.0...v0.5.0) (2026-12-21)
 
 
